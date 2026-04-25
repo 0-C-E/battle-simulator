@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0 C.E. — Battle Simulator</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --parchment: #f2e8d0;
+      --parchment-dark: #e0d0a8;
+      --parchment-deep: #c8b882;
+      --ink: #2c1f0e;
+      --ink-light: #5a3e1b;
+      --ink-faint: #8a6a3a;
+      --blood: #8b1a1a;
+      --blood-light: #c0392b;
+      --gold: #b8860b;
+      --gold-light: #d4a017;
+      --blue-army: #1a3a5c;
+      --blue-light: #2e6da4;
+      --red-army: #6b1414;
+      --red-light: #a82020;
+      --shadow: rgba(44, 31, 14, 0.18);
+      --border: #a08040;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Crimson Text', Georgia, serif;
+      background: #1a1208;
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Textured background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(180, 140, 60, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(80, 40, 10, 0.15) 0%, transparent 60%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative;
+      z-index: 1;
+      background: linear-gradient(135deg, #1a1208 0%, #2d2010 50%, #1a1208 100%);
+      border-bottom: 2px solid var(--gold);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+    }
+
+    .header-emblem {
+      font-size: 2.2rem;
+      line-height: 1;
+      filter: drop-shadow(0 0 8px rgba(212, 160, 23, 0.5));
+    }
+
+    header h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      letter-spacing: 0.15em;
+      text-shadow: 0 0 20px rgba(212, 160, 23, 0.3);
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--parchment-deep);
+      font-style: italic;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Main layout ── */
+    .main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr 360px;
+      gap: 0;
+      height: calc(100vh - 80px);
+    }
+
+    /* ── Panel base ── */
+    .panel {
+      background: linear-gradient(160deg, var(--parchment) 0%, #ede0c0 100%);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .panel::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    .panel-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding: 0.9rem 1.2rem 0.5rem;
+      border-bottom: 1px solid var(--parchment-deep);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      position: sticky;
+      top: 0;
+      background: linear-gradient(160deg, var(--parchment) 0%, #ede0c0 100%);
+      z-index: 10;
+    }
+
+    /* ── Army config panel ── */
+    .army-section {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--parchment-deep);
+    }
+
+    .army-header {
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 0.4rem 0.6rem;
+      border-radius: 4px;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .army-header.attacker {
+      background: rgba(30, 60, 100, 0.12);
+      color: var(--blue-army);
+      border-left: 3px solid var(--blue-light);
+    }
+
+    .army-header.defender {
+      background: rgba(107, 20, 20, 0.10);
+      color: var(--red-army);
+      border-left: 3px solid var(--red-light);
+    }
+
+    .unit-row {
+      display: grid;
+      grid-template-columns: 24px 1fr 80px;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .unit-icon {
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .unit-label {
+      font-size: 0.78rem;
+      color: var(--ink-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unit-label .slot-badge {
+      font-size: 0.6rem;
+      color: var(--ink-faint);
+      background: rgba(0, 0, 0, 0.06);
+      padding: 1px 4px;
+      border-radius: 2px;
+      margin-left: 4px;
+    }
+
+    .unit-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.5);
+      border: 1px solid var(--parchment-deep);
+      border-radius: 3px;
+      padding: 3px 6px;
+      font-family: 'Crimson Text', serif;
+      font-size: 0.85rem;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .unit-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .section-divider {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      color: var(--ink-faint);
+      text-transform: uppercase;
+      margin: 0.5rem 0 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--parchment-deep);
+    }
+
+    .formation-select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.5);
+      border: 1px solid var(--parchment-deep);
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-family: 'Crimson Text', serif;
+      font-size: 0.85rem;
+      color: var(--ink);
+      cursor: pointer;
+      margin-bottom: 0.5rem;
+    }
+
+    .formation-select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .simulate-btn {
+      width: calc(100% - 2rem);
+      margin: 0.8rem 1rem;
+      padding: 0.7rem;
+      background: linear-gradient(135deg, #2c1f0e, #4a3218);
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      color: var(--gold-light);
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .simulate-btn:hover {
+      background: linear-gradient(135deg, #4a3218, #6b4a22);
+      box-shadow: 0 0 12px rgba(212, 160, 23, 0.3);
+    }
+
+    .simulate-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ── Timeline panel ── */
+    #panel-timeline {
+      border-right: 1px solid var(--border);
+      background: linear-gradient(160deg, #ede0c0 0%, var(--parchment) 100%);
+    }
+
+    .battle-summary {
+      margin: 0.8rem 1rem;
+      padding: 0.8rem 1rem;
+      background: rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--parchment-deep);
+      border-radius: 4px;
+    }
+
+    .battle-summary .outcome {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .outcome.attacker-wins {
+      color: var(--blue-army);
+    }
+
+    .outcome.defender-wins {
+      color: var(--red-army);
+    }
+
+    .outcome.draw {
+      color: var(--ink-faint);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+    }
+
+    .summary-side {
+      text-align: center;
+    }
+
+    .summary-side .label {
+      color: var(--ink-faint);
+      font-size: 0.7rem;
+    }
+
+    .summary-side .value {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .value.blue {
+      color: var(--blue-army);
+    }
+
+    .value.red {
+      color: var(--red-army);
+    }
+
+    .morale-info {
+      font-size: 0.72rem;
+      color: var(--ink-faint);
+      text-align: center;
+      margin-top: 0.3rem;
+      font-style: italic;
+    }
+
+    .round-list {
+      padding: 0.5rem 1rem 1rem;
+    }
+
+    .round-card {
+      border: 1px solid var(--parchment-deep);
+      border-radius: 5px;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .round-card:hover {
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .round-card.active {
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .round-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.8rem;
+    }
+
+    .round-num {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      min-width: 52px;
+    }
+
+    .round-casualties {
+      flex: 1;
+      display: flex;
+      gap: 0.8rem;
+      font-size: 0.75rem;
+    }
+
+    .cas-blue {
+      color: var(--blue-army);
+      font-weight: 600;
+    }
+
+    .cas-red {
+      color: var(--red-army);
+      font-weight: 600;
+    }
+
+    .round-chevron {
+      color: var(--ink-faint);
+      font-size: 0.7rem;
+      transition: transform 0.2s;
+    }
+
+    .round-card.active .round-chevron {
+      transform: rotate(90deg);
+    }
+
+    .round-phases {
+      display: none;
+      padding: 0 0.8rem 0.6rem;
+      border-top: 1px solid var(--parchment-deep);
+    }
+
+    .round-card.active .round-phases {
+      display: block;
+    }
+
+    .phase-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.3rem 0;
+      border-bottom: 1px dashed rgba(160, 128, 64, 0.2);
+      font-size: 0.73rem;
+    }
+
+    .phase-row:last-child {
+      border-bottom: none;
+    }
+
+    .phase-icon {
+      font-size: 0.9rem;
+      width: 20px;
+      flex-shrink: 0;
+    }
+
+    .phase-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      color: var(--ink-faint);
+      min-width: 60px;
+      padding-top: 1px;
+    }
+
+    .phase-details {
+      flex: 1;
+      color: var(--ink-light);
+      line-height: 1.5;
+    }
+
+    .phase-details .dmg {
+      color: var(--blood);
+      font-weight: 600;
+    }
+
+    .phase-details .blue {
+      color: var(--blue-army);
+      font-weight: 600;
+    }
+
+    .phase-details .red {
+      color: var(--red-army);
+      font-weight: 600;
+    }
+
+    .phase-details .dead {
+      color: var(--blood-light);
+    }
+
+    .empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--ink-faint);
+      font-style: italic;
+      font-size: 0.9rem;
+    }
+
+    .empty-state .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.8rem;
+      opacity: 0.4;
+    }
+
+    /* ── Detail panel ── */
+    #panel-detail {
+      border-right: none;
+      background: linear-gradient(160deg, #f5ead8 0%, var(--parchment) 100%);
+    }
+
+    .detail-placeholder {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--ink-faint);
+      font-style: italic;
+      font-size: 0.88rem;
+    }
+
+    .detail-placeholder .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.8rem;
+      opacity: 0.3;
+    }
+
+    .detail-content {
+      padding: 0.8rem 1.2rem 1.5rem;
+    }
+
+    .detail-round-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 0.8rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--parchment-deep);
+    }
+
+    .stat-block {
+      margin-bottom: 1rem;
+    }
+
+    .stat-block-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.2rem 0;
+      font-size: 0.78rem;
+      border-bottom: 1px dotted rgba(160, 128, 64, 0.15);
+    }
+
+    .stat-row:last-child {
+      border-bottom: none;
+    }
+
+    .stat-label {
+      color: var(--ink-light);
+    }
+
+    .stat-value {
+      font-weight: 600;
+    }
+
+    .stat-value.blue {
+      color: var(--blue-army);
+    }
+
+    .stat-value.red {
+      color: var(--red-army);
+    }
+
+    .stat-value.dmg {
+      color: var(--blood);
+    }
+
+    .stat-value.dead {
+      color: var(--blood-light);
+    }
+
+    .phase-detail-block {
+      background: rgba(0, 0, 0, 0.03);
+      border: 1px solid var(--parchment-deep);
+      border-radius: 4px;
+      padding: 0.6rem 0.8rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .phase-detail-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .unit-casualties-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      margin-top: 0.4rem;
+    }
+
+    .uc-side {}
+
+    .uc-side-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.62rem;
+      color: var(--ink-faint);
+      margin-bottom: 0.25rem;
+      letter-spacing: 0.1em;
+    }
+
+    .uc-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      padding: 1px 0;
+      color: var(--ink-light);
+    }
+
+    .uc-row .dead {
+      color: var(--blood-light);
+      font-weight: 600;
+    }
+
+    .wall-reduction-note {
+      background: rgba(139, 26, 26, 0.06);
+      border: 1px solid rgba(139, 26, 26, 0.2);
+      border-radius: 3px;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.75rem;
+      color: var(--blood);
+      margin-top: 0.4rem;
+    }
+
+    /* ── Scrollbar ── */
+    .panel::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .panel::-webkit-scrollbar-thumb {
+      background: var(--parchment-deep);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-emblem">⚔</div>
+    <div>
+      <h1>Battle Simulator</h1>
+      <p>0 C.E. — Combat Resolution Engine · Design Verification Tool</p>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- ── Left: Army Config ── -->
+    <div class="panel" id="panel-config">
+      <div class="panel-title">⚙ Army Configuration</div>
+
+      <!-- Attacker -->
+      <div class="army-section">
+        <div class="army-header attacker">⚔ Attacker</div>
+
+        <div class="section-divider">Formation</div>
+        <select class="formation-select" id="atk-formation">
+          <option value="balanced">Balanced</option>
+          <option value="assault">Assault</option>
+          <option value="siege">Siege</option>
+          <option value="raid">Raid</option>
+        </select>
+
+        <div class="section-divider">Land Units</div>
+        <div id="atk-land-inputs"></div>
+
+        <div class="section-divider">Siege</div>
+        <div id="atk-siege-inputs"></div>
+
+        <div class="section-divider">Scores (Morale)</div>
+        <div class="unit-row">
+          <div class="unit-icon">🏛</div>
+          <div class="unit-label">City score</div>
+          <input type="number" class="unit-input" id="atk-city-score" value="5000" min="0">
+        </div>
+        <div class="unit-row">
+          <div class="unit-icon">🌍</div>
+          <div class="unit-label">Total score</div>
+          <input type="number" class="unit-input" id="atk-total-score" value="5000" min="0">
+        </div>
+      </div>
+
+      <!-- Defender -->
+      <div class="army-section">
+        <div class="army-header defender">🛡 Defender</div>
+
+        <div class="section-divider">Land Units</div>
+        <div id="def-land-inputs"></div>
+
+        <div class="section-divider">City</div>
+        <div class="unit-row">
+          <div class="unit-icon">🏰</div>
+          <div class="unit-label">Wall level</div>
+          <input type="number" class="unit-input" id="def-wall-level" value="5" min="0" max="25">
+        </div>
+        <div class="unit-row">
+          <div class="unit-icon">🏛</div>
+          <div class="unit-label">City score</div>
+          <input type="number" class="unit-input" id="def-city-score" value="5000" min="0">
+        </div>
+        <div class="unit-row">
+          <div class="unit-icon">🌍</div>
+          <div class="unit-label">Total score</div>
+          <input type="number" class="unit-input" id="def-total-score" value="5000" min="0">
+        </div>
+      </div>
+
+      <button class="simulate-btn" id="simulate-btn">⚔ Simulate Battle</button>
+    </div>
+
+    <!-- ── Centre: Timeline ── -->
+    <div class="panel" id="panel-timeline">
+      <div class="panel-title">📜 Battle Chronicle</div>
+      <div id="timeline-content">
+        <div class="empty-state">
+          <div class="icon">⚔</div>
+          Configure your armies and press<br><em>Simulate Battle</em> to begin.
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Right: Detail ── -->
+    <div class="panel" id="panel-detail">
+      <div class="panel-title">🔍 Round Detail</div>
+      <div id="detail-content">
+        <div class="detail-placeholder">
+          <div class="icon">📋</div>
+          Select a round in the chronicle<br>to inspect its full detail.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ── Unit data ──────────────────────────────────────────────────────────────
+    const LAND_UNITS = [
+      { id: 'spearman', name: 'Spearman', icon: '🗡', slot: 'front', atkB: 8, atkS: 18, atkD: 0, defB: 20, defS: 12, defD: 18, pop: 1 },
+      { id: 'swordsman', name: 'Swordsman', icon: '⚔', slot: 'front', atkB: 5, atkS: 40, atkD: 0, defB: 12, defS: 35, defD: 10, pop: 1 },
+      { id: 'pikeman', name: 'Pikeman', icon: '↗', slot: 'front', atkB: 28, atkS: 10, atkD: 0, defB: 55, defS: 18, defD: 8, pop: 1 },
+      { id: 'heavy_inf', name: 'Heavy Inf.', icon: '🛡', slot: 'front', atkB: 45, atkS: 15, atkD: 0, defB: 60, defS: 40, defD: 5, pop: 2 },
+      { id: 'light_cav', name: 'Light Cavalry', icon: '🐎', slot: 'flank', atkB: 5, atkS: 38, atkD: 0, defB: 8, defS: 20, defD: 35, pop: 2 },
+      { id: 'war_chariot', name: 'War Chariot', icon: '🐴', slot: 'flank', atkB: 65, atkS: 20, atkD: 0, defB: 15, defS: 12, defD: 8, pop: 3 },
+      { id: 'archer', name: 'Archer', icon: '🏹', slot: 'rear', atkB: 0, atkS: 5, atkD: 40, defB: 8, defS: 10, defD: 28, pop: 1 },
+      { id: 'slinger', name: 'Slinger', icon: '🪨', slot: 'rear', atkB: 0, atkS: 3, atkD: 25, defB: 5, defS: 6, defD: 20, pop: 1 },
+      { id: 'peltast', name: 'Peltast', icon: '🪓', slot: 'rear', atkB: 0, atkS: 22, atkD: 30, defB: 10, defS: 28, defD: 35, pop: 1 },
+    ];
+    const SIEGE_UNITS = [
+      { id: 'catapult', name: 'Catapult', icon: '💥', slot: 'siege', atkB: 80, atkS: 0, atkD: 18, defB: 5, defS: 5, defD: 5, pop: 4 },
+      { id: 'battering_ram', name: 'Battering Ram', icon: '🔨', slot: 'siege', atkB: 120, atkS: 0, atkD: 0, defB: 10, defS: 8, defD: 5, pop: 5 },
+      { id: 'siege_tower', name: 'Siege Tower', icon: '🗼', slot: 'siege', atkB: 45, atkS: 20, atkD: 0, defB: 20, defS: 15, defD: 8, pop: 6 },
+    ];
+    const ALL_UNITS = [...LAND_UNITS, ...SIEGE_UNITS];
+
+    const WALL_DEF_BONUS = [0, 3, 6.1, 9.3, 12.7, 16.2, 19.9, 23.8, 27.9, 32.2, 36.7, 41.5, 46.5, 51.7, 57.2, 62.9, 68.9, 75.2, 81.7, 88.5, 95.6, 103, 111, 119, 127, 136];
+
+    const FORMATIONS = {
+      balanced: { front: ['spearman', 'heavy_inf', 'pikeman'], flank: ['swordsman', 'light_cav'], rear: ['archer', 'slinger', 'peltast'], siege: [] },
+      assault: { front: ['heavy_inf', 'pikeman'], flank: ['swordsman', 'war_chariot'], rear: ['archer', 'peltast'], siege: [] },
+      siege: { front: ['heavy_inf', 'spearman'], flank: ['pikeman', 'swordsman'], rear: ['archer', 'slinger'], siege: ['catapult', 'battering_ram', 'siege_tower'] },
+      raid: { front: ['spearman', 'swordsman'], flank: ['light_cav', 'war_chariot'], rear: ['peltast', 'slinger'], siege: [] },
+    };
+
+    // ── Build inputs ─────────────────────────────────────────────────────────
+    function buildInputs(containerId, units, prefix) {
+      const c = document.getElementById(containerId);
+      units.forEach(u => {
+        const row = document.createElement('div');
+        row.className = 'unit-row';
+        row.innerHTML = `
+      <div class="unit-icon">${u.icon}</div>
+      <div class="unit-label">${u.name}<span class="slot-badge">${u.slot}</span></div>
+      <input type="number" class="unit-input" id="${prefix}-${u.id}" value="0" min="0" max="9999">`;
+        c.appendChild(row);
+      });
+    }
+    buildInputs('atk-land-inputs', LAND_UNITS, 'atk');
+    buildInputs('atk-siege-inputs', SIEGE_UNITS, 'atk');
+    buildInputs('def-land-inputs', LAND_UNITS, 'def');
+
+    // ── Read army ────────────────────────────────────────────────────────────
+    function readArmy(prefix, units) {
+      const army = {};
+      units.forEach(u => {
+        const v = parseInt(document.getElementById(`${prefix}-${u.id}`)?.value) || 0;
+        if (v > 0) army[u.id] = { ...u, count: v };
+      });
+      return army;
+    }
+
+    // ── Morale composite ────────────────────────────────────────────────────
+    function moraleModifiers(atkCity, atkTotal, defCity, defTotal) {
+      const ld = (atkCity - defCity) / Math.max(atkCity, defCity, 1);
+      const gd = (atkTotal - defTotal) / Math.max(atkTotal, defTotal, 1);
+      const c = ld * 0.6 + gd * 0.4;
+      let atkMod = 1.0, defMod = 1.0;
+      if (c > 0.5) { atkMod = 0.80; defMod = 1.20; }
+      else if (c > 0.2) { atkMod = 0.92; defMod = 1.08; }
+      else if (c >= -0.2) { atkMod = 1.00; defMod = 1.00; }
+      else if (c >= -0.5) { atkMod = 1.05; defMod = 0.95; }
+      else { atkMod = 1.00; defMod = 1.00; }
+      return { atkMod, defMod, composite: c };
+    }
+
+    // ── Wall defense bonus ───────────────────────────────────────────────────
+    function wallBonus(level) {
+      const l = Math.max(0, Math.min(level, WALL_DEF_BONUS.length - 1));
+      return WALL_DEF_BONUS[l] / 100;
+    }
+
+    // ── Assign slots for defender (no formation, all units mixed) ────────────
+    function defenderSlots(army) {
+      // Defenders fight without formation — units grouped by their default slot
+      const slots = { front: [], flank: [], rear: [], siege: [] };
+      Object.values(army).forEach(u => {
+        if (slots[u.slot]) slots[u.slot].push(u);
+      });
+      return slots;
+    }
+
+    // ── Assign slots for attacker per formation ──────────────────────────────
+    function attackerSlots(army, formation) {
+      const f = FORMATIONS[formation];
+      const slots = { front: [], flank: [], rear: [], siege: [] };
+      Object.values(army).forEach(u => {
+        let placed = false;
+        for (const [slot, ids] of Object.entries(f)) {
+          if (ids.includes(u.id)) { slots[slot].push(u); placed = true; break; }
+        }
+        if (!placed) slots.front.push(u); // fallback
+      });
+      return slots;
+    }
+
+    // ── Damage calculation ───────────────────────────────────────────────────
+    function calcDamage(attackers, defenders, atkType, moraleMod, wallMult) {
+      // attackers: array of unit objects with .count
+      // defenders: array of unit objects with .count
+      // returns { totalDamage, casualties: [{unit, killed}], log }
+      if (!attackers.length || !defenders.length) return { totalDmg: 0, casualties: [], log: '' };
+
+      const variance = (Math.random() * 0.10) - 0.05;
+      let totalAtk = 0;
+      attackers.forEach(u => {
+        const atk = atkType === 'blunt' ? u.atkB : atkType === 'sharp' ? u.atkS : u.atkD;
+        totalAtk += atk * u.count;
+      });
+      totalAtk *= moraleMod * (1 + variance);
+
+      // Distribute damage proportionally across defending groups by count
+      const totalDefCount = defenders.reduce((s, u) => s + u.count, 0);
+      const casualties = [];
+      let totalKilled = 0;
+      defenders.forEach(u => {
+        const share = u.count / totalDefCount;
+        const dmgShare = totalAtk * share;
+        const def = (atkType === 'blunt' ? u.defB : atkType === 'sharp' ? u.defS : u.defD) * wallMult;
+        const killed = Math.min(u.count, Math.floor(dmgShare / Math.max(def, 1)));
+        casualties.push({ unit: u, killed });
+        totalKilled += killed;
+        u.count -= killed;
+      });
+      return { totalDmg: Math.round(totalAtk), casualties, totalKilled, variance: Math.round(variance * 100) };
+    }
+
+    // ── Dominant atk type ────────────────────────────────────────────────────
+    function dominantAtkType(units) {
+      let B = 0, S = 0, D = 0;
+      units.forEach(u => { B += u.atkB * u.count; S += u.atkS * u.count; D += u.atkD * u.count; });
+      if (B >= S && B >= D) return 'blunt';
+      if (S >= D) return 'sharp';
+      return 'distance';
+    }
+
+    // ── Check active units ───────────────────────────────────────────────────
+    function activeCount(slots) {
+      return ['front', 'flank', 'rear', 'siege'].reduce((s, k) =>
+        s + (slots[k] || []).reduce((ss, u) => ss + u.count, 0), 0);
+    }
+
+    // ── Wall reduction ───────────────────────────────────────────────────────
+    function siegeWallReduction(siegeUnits, wallLevel) {
+      const siegePower = siegeUnits.reduce((s, u) => s + u.atkB * u.count * 1.3, 0);
+      const resistance = wallLevel * 50;
+      const reduced = Math.floor(siegePower / Math.max(resistance, 1));
+      return { siegePower: Math.round(siegePower), resistance, reduced };
+    }
+
+    // ── Deep copy army ───────────────────────────────────────────────────────
+    function deepCopy(slots) {
+      const out = {};
+      for (const [k, arr] of Object.entries(slots)) {
+        out[k] = arr.map(u => ({ ...u }));
+      }
+      return out;
+    }
+
+    // ── Main simulation ──────────────────────────────────────────────────────
+    function simulate() {
+      const atkFormation = document.getElementById('atk-formation').value;
+      const atkArmy = readArmy('atk', [...LAND_UNITS, ...SIEGE_UNITS]);
+      const defArmy = readArmy('def', LAND_UNITS);
+      const wallLevel = parseInt(document.getElementById('def-wall-level').value) || 0;
+      const atkCityScore = parseFloat(document.getElementById('atk-city-score').value) || 1;
+      const atkTotalScore = parseFloat(document.getElementById('atk-total-score').value) || 1;
+      const defCityScore = parseFloat(document.getElementById('def-city-score').value) || 1;
+      const defTotalScore = parseFloat(document.getElementById('def-total-score').value) || 1;
+
+      if (!Object.keys(atkArmy).length && !Object.keys(defArmy).length) {
+        alert('Add some units to simulate a battle.');
+        return;
+      }
+
+      const { atkMod, defMod, composite } = moraleModifiers(atkCityScore, atkTotalScore, defCityScore, defTotalScore);
+      const atkSlots = attackerSlots(atkArmy, atkFormation);
+      const defSlots = defenderSlots(defArmy);
+
+      let currentWall = wallLevel;
+      const rounds = [];
+      let roundNum = 0;
+      const MAX_ROUNDS = 50; // safety
+
+      while (activeCount(atkSlots) > 0 && activeCount(defSlots) > 0 && roundNum < MAX_ROUNDS) {
+        roundNum++;
+        const wBonus = 1 + wallBonus(currentWall);
+        const round = { num: roundNum, phases: [], wallBefore: currentWall, wallAfter: currentWall };
+        const atkCasBefore = activeCount(atkSlots);
+        const defCasBefore = activeCount(defSlots);
+
+        // 1. Distance phase — rear attackers hit def front
+        const atkRear = atkSlots.rear.filter(u => u.count > 0);
+        const defFront = defSlots.front.filter(u => u.count > 0);
+        if (atkRear.length && defFront.length) {
+          const r = calcDamage(atkRear, defFront, 'distance', atkMod, wBonus);
+          round.phases.push({ name: 'Distance', icon: '🏹', side: 'atk', result: r, targets: 'Def. Front' });
+        }
+        // Def rear fires back at atk front
+        const defRear = defSlots.rear.filter(u => u.count > 0);
+        const atkFront = atkSlots.front.filter(u => u.count > 0);
+        if (defRear.length && atkFront.length) {
+          const r = calcDamage(defRear, atkFront, 'distance', defMod, 1);
+          round.phases.push({ name: 'Return Fire', icon: '🪨', side: 'def', result: r, targets: 'Atk. Front' });
+        }
+
+        // 2. Flank engagement
+        const atkFlank = atkSlots.flank.filter(u => u.count > 0);
+        const defFlank = defSlots.flank.filter(u => u.count > 0);
+        const atkFlankTarget = defFlank.length ? defFlank : defSlots.rear.filter(u => u.count > 0);
+        const defFlankTarget = atkFlank.length ? atkSlots.flank.filter(u => u.count > 0) : atkSlots.rear.filter(u => u.count > 0);
+        if (atkFlank.length && atkFlankTarget.length) {
+          const type = dominantAtkType(atkFlank);
+          const r = calcDamage(atkFlank, atkFlankTarget, type, atkMod, defFlank.length ? wBonus : 1);
+          round.phases.push({ name: 'Atk. Flank', icon: '⚔', side: 'atk', result: r, targets: defFlank.length ? 'Def. Flank' : 'Def. Rear' });
+        }
+        if (defFlank.length && defFlankTarget.length) {
+          const type = dominantAtkType(defFlank);
+          const r = calcDamage(defFlank, defFlankTarget, type, defMod, 1);
+          round.phases.push({ name: 'Def. Flank', icon: '🛡', side: 'def', result: r, targets: atkFlank.length ? 'Atk. Flank' : 'Atk. Rear' });
+        }
+
+        // 3. Front engagement
+        const atkF = atkSlots.front.filter(u => u.count > 0);
+        const defF = defSlots.front.filter(u => u.count > 0);
+        if (atkF.length && defF.length) {
+          const atkType = dominantAtkType(atkF);
+          const defType = dominantAtkType(defF);
+          const ra = calcDamage(atkF, defF, atkType, atkMod, wBonus);
+          const rd = calcDamage(defF, atkF, defType, defMod, 1);
+          round.phases.push({ name: 'Atk. Front', icon: '⚔', side: 'atk', result: ra, targets: 'Def. Front' });
+          round.phases.push({ name: 'Def. Front', icon: '🛡', side: 'def', result: rd, targets: 'Atk. Front' });
+        } else if (atkF.length && !defF.length) {
+          // Front bleeds into rear
+          const defTarget = [...defSlots.flank, ...defSlots.rear].filter(u => u.count > 0);
+          if (defTarget.length) {
+            const type = dominantAtkType(atkF);
+            const r = calcDamage(atkF, defTarget, type, atkMod, wBonus);
+            round.phases.push({ name: 'Atk. Pursuit', icon: '💨', side: 'atk', result: r, targets: 'Def. Rear' });
+          }
+        }
+
+        // 4. Siege phase
+        const siegeUnits = atkSlots.siege.filter(u => u.count > 0);
+        if (siegeUnits.length && currentWall > 0) {
+          const { siegePower, resistance, reduced } = siegeWallReduction(siegeUnits, currentWall);
+          currentWall = Math.max(0, currentWall - reduced);
+          round.wallAfter = currentWall;
+          round.phases.push({ name: 'Siege', icon: '💥', side: 'siege', siegePower, resistance, reduced, wallBefore: round.wallBefore, wallAfter: currentWall });
+        }
+
+        // Cleanup dead
+        for (const slots of [atkSlots, defSlots]) {
+          for (const arr of Object.values(slots)) {
+            const i = arr.findIndex(u => u.count <= 0);
+            if (i !== -1) arr.splice(i, 1);
+          }
+        }
+
+        round.atkCas = atkCasBefore - activeCount(atkSlots);
+        round.defCas = defCasBefore - activeCount(defSlots);
+        round.atkAlive = activeCount(atkSlots);
+        round.defAlive = activeCount(defSlots);
+        rounds.push(round);
+      }
+
+      // Final state
+      const atkSurvivors = activeCount(atkSlots);
+      const defSurvivors = activeCount(defSlots);
+      const outcome = atkSurvivors > 0 && defSurvivors === 0 ? 'attacker' :
+        defSurvivors > 0 && atkSurvivors === 0 ? 'defender' : 'draw';
+
+      renderTimeline(rounds, outcome, atkSlots, defSlots, { atkMod, defMod, composite }, currentWall, wallLevel);
+    }
+
+    // ── Render timeline ──────────────────────────────────────────────────────
+    function renderTimeline(rounds, outcome, atkFinal, defFinal, morale, finalWall, initWall) {
+      const container = document.getElementById('timeline-content');
+      const atkTotalSurvivors = activeCount(atkFinal);
+      const defTotalSurvivors = activeCount(defFinal);
+
+      const outcomeText = outcome === 'attacker' ? 'Attacker Victorious' :
+        outcome === 'defender' ? 'Defender Victorious' : 'Mutual Annihilation';
+      const outcomeClass = outcome === 'attacker' ? 'attacker-wins' :
+        outcome === 'defender' ? 'defender-wins' : 'draw';
+
+      const moraleLabel = morale.composite > 0.5 ? 'Large empire vs. small player' :
+        morale.composite > 0.2 ? 'Attacker advantage' :
+          morale.composite >= -0.2 ? 'Peers — no morale effect' :
+            morale.composite >= -0.5 ? 'Underdog attacks' : 'Small player vs. large empire';
+
+      let html = `
+    <div class="battle-summary">
+      <div class="outcome ${outcomeClass}">${outcomeText}</div>
+      <div class="summary-grid">
+        <div class="summary-side">
+          <div class="label">Attacker survived</div>
+          <div class="value blue">${atkTotalSurvivors} units</div>
+        </div>
+        <div class="summary-side">
+          <div class="label">Defender survived</div>
+          <div class="value red">${defTotalSurvivors} units</div>
+        </div>
+        <div class="summary-side">
+          <div class="label">Rounds fought</div>
+          <div class="value">${rounds.length}</div>
+        </div>
+        <div class="summary-side">
+          <div class="label">Wall: ${initWall} → ${finalWall}</div>
+          <div class="value">${initWall - finalWall > 0 ? '-' + (initWall - finalWall) + ' levels' : 'intact'}</div>
+        </div>
+      </div>
+      <div class="morale-info">
+        Morale: ${moraleLabel} (composite ${morale.composite.toFixed(2)}) · ATK ×${morale.atkMod} / DEF ×${morale.defMod}
+      </div>
+    </div>
+    <div class="round-list">`;
+
+      rounds.forEach((r, idx) => {
+        html += `
+      <div class="round-card" data-round="${idx}" onclick="selectRound(${idx})">
+        <div class="round-header">
+          <div class="round-num">Round ${r.num}</div>
+          <div class="round-casualties">
+            <span class="cas-blue">-${r.atkCas} ⚔</span>
+            <span class="cas-red">-${r.defCas} 🛡</span>
+            ${r.wallBefore !== r.wallAfter ? `<span style="color:var(--blood);font-size:0.72rem">🏰 -${r.wallBefore - r.wallAfter}</span>` : ''}
+          </div>
+          <div class="round-chevron">›</div>
+        </div>
+        <div class="round-phases">
+          ${r.phases.map(p => renderPhaseRow(p)).join('')}
+        </div>
+      </div>`;
+      });
+
+      html += '</div>';
+      container.innerHTML = html;
+      window._rounds = rounds;
+      window._morale = morale;
+
+      // Auto-select first round
+      if (rounds.length) selectRound(0);
+    }
+
+    function renderPhaseRow(p) {
+      if (p.name === 'Siege') {
+        return `<div class="phase-row">
+      <div class="phase-icon">${p.icon}</div>
+      <div class="phase-name">Siege</div>
+      <div class="phase-details">Power <span class="dmg">${p.siegePower}</span> vs. resistance ${p.resistance} → wall <span class="dead">-${p.reduced}</span></div>
+    </div>`;
+      }
+      const killed = p.result.casualties.reduce((s, c) => s + c.killed, 0);
+      return `<div class="phase-row">
+    <div class="phase-icon">${p.icon}</div>
+    <div class="phase-name">${p.name}</div>
+    <div class="phase-details">
+      <span class="${p.side === 'atk' ? 'blue' : 'red'}">${p.targets}</span>
+      · dmg <span class="dmg">${p.result.totalDmg}</span>
+      · <span class="dead">${killed} killed</span>
+      · var ${p.result.variance > 0 ? '+' : ''}${p.result.variance}%
+    </div>
+  </div>`;
+    }
+
+    // ── Select round for detail panel ────────────────────────────────────────
+    function selectRound(idx) {
+      document.querySelectorAll('.round-card').forEach(c => c.classList.remove('active'));
+      const card = document.querySelector(`.round-card[data-round="${idx}"]`);
+      if (card) card.classList.add('active');
+
+      const r = window._rounds[idx];
+      const m = window._morale;
+      if (!r) return;
+
+      let html = `<div class="detail-content">
+    <div class="detail-round-title">Round ${r.num} — Detail</div>
+
+    <div class="stat-block">
+      <div class="stat-block-title">Round Summary</div>
+      <div class="stat-row"><span class="stat-label">Attacker casualties</span><span class="stat-value dead">${r.atkCas}</span></div>
+      <div class="stat-row"><span class="stat-label">Defender casualties</span><span class="stat-value dead">${r.defCas}</span></div>
+      <div class="stat-row"><span class="stat-label">Attacker remaining</span><span class="stat-value blue">${r.atkAlive}</span></div>
+      <div class="stat-row"><span class="stat-label">Defender remaining</span><span class="stat-value red">${r.defAlive}</span></div>
+      <div class="stat-row"><span class="stat-label">Wall level</span><span class="stat-value">${r.wallBefore}${r.wallAfter !== r.wallBefore ? ' → ' + r.wallAfter : ''}</span></div>
+    </div>
+
+    <div class="stat-block">
+      <div class="stat-block-title">Morale (applied this round)</div>
+      <div class="stat-row"><span class="stat-label">Composite delta</span><span class="stat-value">${m.composite.toFixed(3)}</span></div>
+      <div class="stat-row"><span class="stat-label">Attacker modifier</span><span class="stat-value blue">×${m.atkMod}</span></div>
+      <div class="stat-row"><span class="stat-label">Defender modifier</span><span class="stat-value red">×${m.defMod}</span></div>
+    </div>`;
+
+      r.phases.forEach(p => {
+        if (p.name === 'Siege') {
+          html += `<div class="phase-detail-block">
+        <div class="phase-detail-title">${p.icon} Siege Phase</div>
+        <div class="stat-row"><span class="stat-label">Siege power</span><span class="stat-value dmg">${p.siegePower}</span></div>
+        <div class="stat-row"><span class="stat-label">Wall resistance</span><span class="stat-value">${p.resistance}</span></div>
+        <div class="stat-row"><span class="stat-label">Levels reduced</span><span class="stat-value dead">${p.reduced}</span></div>
+        <div class="stat-row"><span class="stat-label">Wall after</span><span class="stat-value">${p.wallAfter}</span></div>
+      </div>`;
+        } else {
+          const killed = p.result.casualties.reduce((s, c) => s + c.killed, 0);
+          html += `<div class="phase-detail-block">
+        <div class="phase-detail-title">${p.icon} ${p.name} → ${p.targets}</div>
+        <div class="stat-row"><span class="stat-label">Total damage</span><span class="stat-value dmg">${p.result.totalDmg}</span></div>
+        <div class="stat-row"><span class="stat-label">Variance</span><span class="stat-value">${p.result.variance > 0 ? '+' : ''}${p.result.variance}%</span></div>
+        <div class="stat-row"><span class="stat-label">Total killed</span><span class="stat-value dead">${killed}</span></div>
+        <div class="stat-block-title" style="margin-top:0.5rem">Casualties by unit</div>
+        ${p.result.casualties.filter(c => c.killed > 0).map(c =>
+            `<div class="stat-row">
+            <span class="stat-label">${c.unit.icon} ${c.unit.name} (had ${c.unit.count + c.killed})</span>
+            <span class="stat-value dead">-${c.killed}</span>
+          </div>`
+          ).join('')}
+      </div>`;
+        }
+      });
+
+      html += '</div>';
+      document.getElementById('detail-content').innerHTML = html;
+    }
+
+    document.getElementById('simulate-btn').addEventListener('click', simulate);
+  </script>
+</body>
+
+</html>
